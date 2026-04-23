@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUQU クリエイティブ分析</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0c0c14; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+    const S = {
+      root: {
+        fontFamily: "'Noto Sans JP', sans-serif",
+        background: "#0c0c14",
+        minHeight: "100vh",
+        padding: "20px 14px 40px",
+        maxWidth: "740px",
+        margin: "0 auto",
+        color: "#e8e6e1",
+      },
+      header: {
+        borderBottom: "1px solid #2a2a3a",
+        paddingBottom: "16px",
+        marginBottom: "20px",
+      },
+      tag: {
+        display: "inline-block",
+        fontSize: "9px",
+        letterSpacing: "0.2em",
+        fontWeight: 700,
+        color: "#f0c040",
+        background: "#f0c04015",
+        padding: "3px 10px",
+        borderRadius: "3px",
+        marginBottom: "8px",
+      },
+      h1: {
+        fontSize: "18px",
+        fontWeight: 800,
+        color: "#fff",
+        margin: 0,
+        lineHeight: 1.4,
+      },
+      sub: {
+        fontSize: "11px",
+        color: "#777",
+        marginTop: "4px",
+      },
+    };
+
+    const tabs = [
+      "現状クリエイティブ診断",
+      "構造的課題",
+      "改善提案 A〜D",
+      "飛び案・実験枠",
+      "優先度マトリクス",
+    ];
+
+    const Tab = ({ active, children, onClick }) => (
+      <button
+        onClick={onClick}
+        style={{
+          padding: "8px 14px",
+          border: active ? "1px solid #f0c040" : "1px solid #2a2a3a",
+          borderRadius: "20px",
+          background: active ? "#f0c04018" : "transparent",
+          color: active ? "#f0c040" : "#888",
+          fontSize: "11px",
+          fontWeight: active ? 700 : 400,
+          cursor: "pointer",
+          transition: "all 0.2s",
+          whiteSpace: "nowrap",
+          fontFamily: "'Noto Sans JP', sans-serif",
+        }}
+      >
+        {children}
+      </button>
+    );
+
+    const Card = ({ children, accent, style: extraStyle = {} }) => (
+      <div
+        style={{
+          background: "#14141f",
+          border: `1px solid ${accent || "#2a2a3a"}`,
+          borderRadius: "10px",
+          padding: "16px",
+          marginBottom: "12px",
+          ...extraStyle,
+        }}
+      >
+        {children}
+      </div>
+    );
+
+    const SectionTitle = ({ icon, title, color = "#f0c040" }) => (
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+        <span style={{ fontSize: "15px" }}>{icon}</span>
+        <span style={{ fontSize: "13px", fontWeight: 700, color }}>{title}</span>
+      </div>
+    );
+
+    const Grade = ({ label, grade, color }) => (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #1e1e2e" }}>
+        <span style={{ fontSize: "12px", color: "#aaa" }}>{label}</span>
+        <span style={{ fontSize: "13px", fontWeight: 800, color }}>{grade}</span>
+      </div>
+    );
+
+    const ProposalCard = ({ tag, tagColor, title, problem, solution, expected, details }) => {
+      const [open, setOpen] = useState(false);
+      return (
+        <Card accent={tagColor + "44"}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+            <span style={{
+              fontSize: "9px", fontWeight: 700, letterSpacing: "0.1em",
+              color: tagColor, background: tagColor + "18", padding: "2px 8px", borderRadius: "3px",
+            }}>{tag}</span>
+            <span style={{ fontSize: "13px", fontWeight: 700, color: "#fff" }}>{title}</span>
+          </div>
+          <div style={{ fontSize: "12px", color: "#999", lineHeight: 1.7, marginBottom: "8px" }}>
+            <strong style={{ color: "#e74c3c" }}>課題：</strong>{problem}
+          </div>
+          <div style={{ fontSize: "12px", color: "#ccc", lineHeight: 1.7, marginBottom: "8px" }}>
+            <strong style={{ color: "#2ecc71" }}>施策：</strong>{solution}
+          </div>
+          <div style={{ fontSize: "11px", color: "#f0c040", marginBottom: "6px" }}>
+            期待効果：{expected}
+          </div>
+          {details && (
+            <>
+              <button onClick={() => setOpen(!open)} style={{
+                background: "none", border: "1px solid #333", color: "#888", fontSize: "10px",
+                padding: "4px 10px", borderRadius: "4px", cursor: "pointer", fontFamily: "'Noto Sans JP', sans-serif",
+              }}>
+                {open ? "▲ 詳細を閉じる" : "▼ 詳細を見る"}
+              </button>
+              {open && (
+                <div style={{ marginTop: "10px", fontSize: "12px", color: "#bbb", lineHeight: 1.8, padding: "12px", background: "#0c0c14", borderRadius: "8px" }}>
+                  {details}
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      );
+    };
+
+    function CreativeAnalysis() {
+      const [tab, setTab] = useState(0);
+
+      return (
+        <div style={S.root}>
+          <div style={S.header}>
+            <div style={S.tag}>MUQU CREATIVE DEEP ANALYSIS</div>
+            <h1 style={S.h1}>CV上位クリエイティブ分析と<br/>CV数拡大のための改善提案</h1>
+            <div style={S.sub}>動画広告 1:05 / Facebook Feed配信 / 縦型274×588px</div>
+          </div>
+
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "20px" }}>
+            {tabs.map((t, i) => (
+              <Tab key={i} active={tab === i} onClick={() => setTab(i)}>{t}</Tab>
+            ))}
+          </div>
+
+          {/* Tab 0 */}
+          {tab === 0 && (
+            <div>
+              <Card>
+                <SectionTitle icon="🎬" title="動画構成タイムライン" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.9 }}>
+                  {[
+                    { time: "0:00-0:02", desc: "施術中の映像＋テロップ「LAVAから生まれた話題のフェイシャル専門店MUQUから」", note: "❌ 冒頭フックが弱い。何の広告かすぐ分からない" },
+                    { time: "0:02-0:04", desc: "女性2人が笑顔で「大切なお知らせです」", note: "⚠️ テレビ通販的な演出。若年層は離脱しやすい" },
+                    { time: "0:05-0:10", desc: "初回体験1,980円の価格訴求＋施術メニュー一覧", note: "✅ 価格メリットは明確。ただし情報量が多すぎる" },
+                    { time: "0:12-0:14", desc: "「来店からたっぷり90分!」テキスト画面", note: "⚠️ 暗い背景に白文字のみ。視覚的に退屈" },
+                    { time: "0:18-0:22", desc: "AI肌分析機の映像＋カウンセリング説明", note: "✅ 差別化要素。ただし見せ方が説明的" },
+                    { time: "0:25-0:30", desc: "スタッフ紹介＋店舗内観（グリーン壁前）", note: "⚠️ 広告感が強い。UGC的な自然さがない" },
+                    { time: "0:35-0:40", desc: "施術後のビフォーアフター（鏡で確認）", note: "✅ 変化の実感シーン。もっと早く出すべき" },
+                    { time: "0:45-0:50", desc: "「料金も施術の流れもすべて事前に伝えてくれます」", note: "✅ 安心訴求だがターゲットが40代以上向け" },
+                    { time: "0:55-1:00", desc: "「ごめんなさい。キャンペーンは期間限定です」", note: "⚠️ 煽り型CTA。信頼性を損なうリスク" },
+                    { time: "1:00-1:05", desc: "「予約が殺到する可能性があるため…」女性がOKポーズ", note: "❌ 過度な煽り。若年層には逆効果" },
+                  ].map((s, i) => (
+                    <div key={i} style={{ display: "flex", gap: "10px", marginBottom: "6px", paddingBottom: "6px", borderBottom: "1px solid #1e1e2e" }}>
+                      <div style={{ width: "72px", flexShrink: 0, color: "#f0c040", fontWeight: 600, fontSize: "11px" }}>{s.time}</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ color: "#ddd", marginBottom: "2px" }}>{s.desc}</div>
+                        <div style={{ fontSize: "11px", color: "#888" }}>{s.note}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <Card>
+                <SectionTitle icon="📊" title="5段階評価" />
+                <Grade label="冒頭フック（最初の3秒）" grade="D" color="#e74c3c" />
+                <Grade label="訴求の明確さ" grade="B" color="#f0c040" />
+                <Grade label="ビジュアルクオリティ" grade="C+" color="#e67e22" />
+                <Grade label="ターゲット適合性（30-40代）" grade="D+" color="#e74c3c" />
+                <Grade label="信頼性・ブランド感" grade="C" color="#e67e22" />
+                <Grade label="CTA設計" grade="C-" color="#e67e22" />
+                <Grade label="尺の適切さ" grade="D" color="#e74c3c" />
+                <div style={{ marginTop: "10px", fontSize: "11px", color: "#888", lineHeight: 1.7 }}>
+                  総合評価：<strong style={{ color: "#e67e22", fontSize: "14px" }}>C</strong>　
+                  CVは取れているが、構造的に高年齢層に偏りやすいクリエイティブ。30-40代のCV拡大にはリビルドが必要。
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {/* Tab 1 */}
+          {tab === 1 && (
+            <div>
+              <Card accent="#e74c3c44">
+                <SectionTitle icon="🚨" title="課題①：1分5秒は長すぎる" color="#e74c3c" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8 }}>
+                  Meta広告における動画の最適な長さは<strong style={{ color: "#fff" }}>15-30秒</strong>。Metaの公式ベストプラクティスでも15秒以下を推奨している。
+                  <br/><br/>
+                  1分超の動画は、Facebookフィードでは「最後まで見てくれるユーザー＝時間に余裕がある層＝高年齢層」に自然とフィルタリングされる。
+                  <strong style={{ color: "#f0c040" }}>動画の長さ自体が、ターゲット年齢を上に引き上げる装置になっている。</strong>
+                  <br/><br/>
+                  20-30代はスクロール速度が速く、3秒以内にフックがないと離脱する。現状の冒頭は「LAVAから生まれた〜」という説明から入っており、ブランド認知のない層にとっては停止理由がない。
+                </div>
+              </Card>
+
+              <Card accent="#e67e2244">
+                <SectionTitle icon="🚨" title="課題②：テレビ通販フォーマット" color="#e67e22" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8 }}>
+                  「大切なお知らせです」→ 価格提示 → 施術説明 → スタッフ紹介 → 煽りCTA（「期間限定」「予約殺到」）という構成は、<strong style={{ color: "#fff" }}>テレビ通販の王道フォーマット</strong>そのもの。
+                  <br/><br/>
+                  この構成が最も刺さるのは<strong style={{ color: "#f0c040" }}>テレビCMに慣れた50-60代</strong>。実際にこのクリエイティブで55-64歳のCTRが2.38%と高い理由はここにある。
+                  <br/><br/>
+                  20-30代のSNSネイティブ世代は、「広告っぽい」コンテンツを瞬時に判別しスキップする。UGC（ユーザー生成コンテンツ）的な自然体の見せ方が必要。
+                </div>
+              </Card>
+
+              <Card accent="#e74c3c44">
+                <SectionTitle icon="🚨" title="課題③：冒頭3秒のフック不在" color="#e74c3c" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8 }}>
+                  冒頭が「施術中の映像」→「大切なお知らせです」。<strong style={{ color: "#fff" }}>ユーザーの「自分ごと化」が起こらない導入</strong>。
+                  <br/><br/>
+                  効果的な冒頭フックのパターン：
+                  <div style={{ margin: "8px 0", padding: "10px", background: "#0c0c14", borderRadius: "6px", fontSize: "11.5px" }}>
+                    ✅ 結果から入る：「この肌、1回の施術でこうなりました」（ビフォーアフター）<br/>
+                    ✅ 問題提起：「毛穴、何やっても消えない…って思ってませんか？」<br/>
+                    ✅ 意外性：「エステ1回 1,980円。しかも90分。」（数字インパクト先出し）<br/>
+                    ✅ 証拠先出し：AI肌分析の結果画面をいきなり見せる
+                  </div>
+                  現状は最も価値のある情報（価格・ビフォーアフター・AI分析）が動画の中盤以降に埋もれている。
+                </div>
+              </Card>
+
+              <Card accent="#9b59b644">
+                <SectionTitle icon="🚨" title="課題④：配信面×アスペクト比の問題" color="#9b59b6" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8 }}>
+                  動画サイズが<strong style={{ color: "#fff" }}>274×588px（約9:19.3）</strong>と、解像度が低く中途半端なアスペクト比。
+                  <br/><br/>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "11px", margin: "8px 0" }}>
+                    <div style={{ background: "#1e1e2e", padding: "8px", borderRadius: "4px" }}>
+                      <div style={{ color: "#f0c040", fontWeight: 700 }}>推奨：9:16</div>
+                      <div style={{ color: "#999" }}>Stories/Reels最適</div>
+                    </div>
+                    <div style={{ background: "#1e1e2e", padding: "8px", borderRadius: "4px" }}>
+                      <div style={{ color: "#f0c040", fontWeight: 700 }}>推奨：1:1</div>
+                      <div style={{ color: "#999" }}>Feed最適</div>
+                    </div>
+                  </div>
+                  Instagram Reels/Storiesへの配信が弱い可能性が高い。この配信面の偏りがFacebook中心＝高年齢層への偏りを加速させている。
+                </div>
+              </Card>
+
+              <Card accent="#2980b944">
+                <SectionTitle icon="🚨" title="課題⑤：訴求が「安心」に偏りすぎ" color="#2980b9" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8 }}>
+                  「料金も施術の流れもすべて事前に伝えてくれます」「スタッフが丁寧」など、<strong style={{ color: "#fff" }}>「安心・安全」訴求が全体の半分以上</strong>を占めている。
+                  <br/><br/>
+                  この訴求は「エステに不安がある層」＝エステ初体験の高年齢層に刺さる。
+                  一方、20-30代が知りたいのは<strong style={{ color: "#f0c040" }}>「で、どれくらい変わるの？」</strong>という結果のビジュアル。
+                  <br/><br/>
+                  ビフォーアフター（35秒目）の配置が遅すぎる。最も強力なコンテンツが動画の半分以上を過ぎた後に出てくるため、若年層はそこまで到達しない。
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {/* Tab 2 */}
+          {tab === 2 && (
+            <div>
+              <div style={{ fontSize: "11px", color: "#888", marginBottom: "14px" }}>
+                現行クリエイティブをベースに、段階的に改善する4パターンを提案します。
+              </div>
+
+              <ProposalCard
+                tag="PLAN A"
+                tagColor="#2ecc71"
+                title="ショート化リカット（工数：小）"
+                problem="1分5秒は長すぎ。大半のユーザーが中盤で離脱している。"
+                solution="現在の素材を再編集し、15秒版と30秒版を作成。冒頭にビフォーアフター（現35秒目）を移動し、価格訴求を3秒以内に提示。後半の煽りCTAはカット。"
+                expected="CTR 1.5〜2倍向上、若年層の視聴完了率向上によりアルゴリズムの年齢偏りが是正"
+                details={
+                  <span>
+                    <strong style={{ color: "#2ecc71" }}>15秒版の構成案：</strong><br/>
+                    0-3秒：ビフォーアフター映像（鏡で変化確認するシーン）＋テロップ「1回でここまで変わる」<br/>
+                    3-7秒：AI肌分析のシーン＋「あなたの肌、AIが丸裸にします」<br/>
+                    7-12秒：施術ハイライト（マシン3台のカット割り）<br/>
+                    12-15秒：「初回1,980円。予約はプロフィールから」<br/><br/>
+                    <strong style={{ color: "#2ecc71" }}>30秒版の構成案：</strong><br/>
+                    0-3秒：問題提起「毛穴、何しても消えないと思ってた」（素人風の語り出し）<br/>
+                    3-8秒：AI肌分析の結果画面＋解説<br/>
+                    8-18秒：施術の流れ（スチーム→洗浄→マシン→導入）をテンポ良く<br/>
+                    18-25秒：ビフォーアフター＋鏡で確認シーン<br/>
+                    25-30秒：「初回1,980円 / 90分まるごと体験」＋CTA
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="PLAN B"
+                tagColor="#3498db"
+                title="年齢別クリエイティブ分離（工数：中）"
+                problem="1本のCRで全年齢を獲ろうとした結果、高年齢層に最適化されている。"
+                solution="25-34歳向け・35-49歳向け・50歳以上向けの3本を制作。訴求軸とトンマナを完全分離。"
+                expected="各年齢帯でCVR 20-40%向上、CPA 15-25%改善"
+                details={
+                  <span>
+                    <strong style={{ color: "#3498db" }}>25-34歳向け：</strong><br/>
+                    • フォーマット：Instagram Reels 9:16 / 15秒<br/>
+                    • トーン：UGC風、スマホ撮影感、テロップはストーリーズ風<br/>
+                    • 訴求：「毛穴レスになれた」「AI診断が面白すぎた」「月額でローンなし」<br/>
+                    • 出演：20代後半の実際の利用者（スタッフではなく顧客）<br/>
+                    • 冒頭フック：「え、マジでこの毛穴が…？」+ビフォアフ<br/><br/>
+                    <strong style={{ color: "#3498db" }}>35-49歳向け：</strong><br/>
+                    • フォーマット：Feed 1:1 / 30秒<br/>
+                    • トーン：上質・洗練、ナレーション付き<br/>
+                    • 訴求：「忙しくても通える時短60分」「素顔に自信を」「結果重視のマシンケア」<br/>
+                    • 出演：30代後半のワーキングマザー<br/>
+                    • 冒頭フック：「子どもの参観日、すっぴんに自信が持てたのは初めて」<br/><br/>
+                    <strong style={{ color: "#3498db" }}>50歳以上向け（現行の勝ちパターン活用）：</strong><br/>
+                    • 現行クリエイティブをベースに微修正（煽り部分のみカット）<br/>
+                    • 訴求：「エイジングケア」「ほうれい線・たるみ」「安心の月額制」
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="PLAN C"
+                tagColor="#e67e22"
+                title="UGCクリエイティブ新規制作（工数：中〜大）"
+                problem="現行は「企業が作った広告」感が強く、SNSネイティブ世代に刺さらない。"
+                solution="実際の来店客に協力してもらい、スマホで撮影したリアルな体験動画を制作。台本なし・素人感を意図的に残す。"
+                expected="20-30代のCTR 2-3倍向上、CPM低下（Metaがオーガニック投稿と近い扱いをするため）"
+                details={
+                  <span>
+                    <strong style={{ color: "#e67e22" }}>UGC動画の具体的構成：</strong><br/><br/>
+                    パターン①「体験vlog風」（15秒）<br/>
+                    → 来店客がスマホ自撮りで「今からMUQU行ってくる」→ 施術シーン → 「え、やば…肌ツルツルなんだけど」→ 価格テロップ<br/><br/>
+                    パターン②「AI分析リアクション」（15秒）<br/>
+                    → AI分析結果を見た瞬間のリアルなリアクション → 「私の肌年齢○歳…？」→ 施術後 → 「肌年齢が○歳下がった！」<br/><br/>
+                    パターン③「友達に勧める形式」（20秒）<br/>
+                    → 「マジでこれ教えたくないんだけど…」→ 来店〜施術〜結果 → 「1,980円は意味不明」<br/><br/>
+                    <strong>制作上のポイント：</strong><br/>
+                    • 照明は自然光、カメラはスマホ（一眼レフNG）<br/>
+                    • テロップはCapCut風の手書きフォント<br/>
+                    • BGMはTikTokトレンド曲の雰囲気<br/>
+                    • 絶対にロゴを冒頭に出さない（広告感排除）
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="PLAN D"
+                tagColor="#9b59b6"
+                title="静止画カルーセル＋動画ハイブリッド（工数：小）"
+                problem="動画だけに頼ると、動画を見ない層を取りこぼす。特にFeedでは静止画も強い。"
+                solution="ビフォーアフター静止画＋AI分析結果画面＋価格訴求をカルーセル広告で展開。動画と並行テスト。"
+                expected="リーチ拡大、動画非視聴層からの追加CV獲得"
+                details={
+                  <span>
+                    <strong style={{ color: "#9b59b6" }}>カルーセル構成案：</strong><br/><br/>
+                    スライド1：ビフォーアフター写真（左右分割）＋「1回の施術でここまで変わる」<br/>
+                    スライド2：AI肌分析の結果画面キャプチャ＋「あなたの肌年齢、AIが教えます」<br/>
+                    スライド3：施術メニュー5種の一覧（アイコン付き）＋「90分で5種のマシンケア」<br/>
+                    スライド4：価格＋CTA「初回体験 1,980円 → 予約する」<br/><br/>
+                    <strong>なぜカルーセルが有効か：</strong><br/>
+                    • Metaのアルゴリズムはカルーセルのスワイプをエンゲージメントとしてカウント<br/>
+                    • 動画と異なり「尺」の概念がないため年齢バイアスが起きにくい<br/>
+                    • 各スライドが独立した訴求軸を持てるため、多様な悩みに対応可能
+                  </span>
+                }
+              />
+            </div>
+          )}
+
+          {/* Tab 3 */}
+          {tab === 3 && (
+            <div>
+              <div style={{ fontSize: "11px", color: "#888", marginBottom: "14px" }}>
+                従来の延長線上にない「飛び案」を含む実験的なアプローチです。リスクは高いが、ブレイクスルーの可能性を持つ提案。
+              </div>
+
+              <ProposalCard
+                tag="飛び案 1"
+                tagColor="#e74c3c"
+                title="「AI肌分析だけ無料」で来店誘導"
+                problem="現状の「1,980円体験」は価格訴求。しかし価格競争は底がない。"
+                solution="CV地点を「AI肌分析を無料で受ける」に変更。施術は来店後にアップセル。広告は「あなたの肌年齢、無料で分かります」の1メッセージに集中。"
+                expected="CV数 2-3倍増（心理ハードルがゼロになる）、来店後の施術転換率で収益確保"
+                details={
+                  <span>
+                    <strong style={{ color: "#e74c3c" }}>なぜこれが効くか：</strong><br/><br/>
+                    ① MUQUの最大の差別化要素は「AI肌分析」。これを無料フックにすれば、「エステに行く」のではなく「肌診断を受けに行く」という心理に変わる<br/><br/>
+                    ② 20-30代は「自分の数値化」が好き（体脂肪率、遺伝子検査、MBTI等）。AI肌分析は同じ文脈で刺さる<br/><br/>
+                    ③ 来店後に分析結果を見せながら「この数値を改善するにはこのケアが最適です」とアップセルすれば、来店→体験→月額会員の導線が作れる<br/><br/>
+                    <strong>広告クリエイティブ案：</strong><br/>
+                    15秒動画。冒頭3秒で実際のAI肌分析の結果画面を全画面表示。「あなたの肌年齢、本当に知りたい？」→ 分析シーンのダイジェスト → 「AI肌分析 0円。MUQUで」
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="飛び案 2"
+                tagColor="#1abc9c"
+                title="インフルエンサー「ガチ体験」コンテンツ"
+                problem="広告感が強いとCTRが下がる。特にInstagramでは広告回避行動が顕著。"
+                solution="美容系マイクロインフルエンサー（フォロワー1-5万人）に実際にMUQUを体験してもらい、その素材を広告として二次利用（パートナーシップ広告）。"
+                expected="Instagram配信でのCTR 2-4倍、20-30代リーチの大幅拡大"
+                details={
+                  <span>
+                    <strong style={{ color: "#1abc9c" }}>実施フレーム：</strong><br/><br/>
+                    ① 月2-3名のマイクロインフルエンサーに無料体験を提供<br/>
+                    ② 撮影・編集はインフルエンサー自身に委託（自然なトーンが担保される）<br/>
+                    ③ オーガニック投稿＋パートナーシップ広告として広告配信<br/>
+                    ④ 最もCTRが高い素材を横展開<br/><br/>
+                    <strong>メリット：</strong><br/>
+                    • 制作コストが低い（無料体験＋ギフティング程度）<br/>
+                    • クリエイティブの量産が可能（月2-3本の新素材）<br/>
+                    • パートナーシップ広告はCPMが通常広告より10-30%低い傾向<br/>
+                    • 信頼性が段違い（第三者の声 ＞ 企業の自称）
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="飛び案 3"
+                tagColor="#f39c12"
+                title="「LAVA会員限定」切り口でクロスセル"
+                problem="新規獲得のCPAが高い。既存アセット（LAVA会員基盤）を活かしきれていない。"
+                solution="LAVAの既存会員データベースをカスタムオーディエンスとして活用。「LAVAに通っているあなたへ。お顔のケアも始めませんか？」という限定訴求。"
+                expected="CPA 50-70%削減（既にブランド接点がある層へのアプローチ）"
+                details={
+                  <span>
+                    <strong style={{ color: "#f39c12" }}>なぜこれが強力か：</strong><br/><br/>
+                    ① LAVAは全国500店舗、会員数は推定数十万人規模。この「美容・健康への投資意欲が高い女性」データベースは最強のターゲティング資産<br/><br/>
+                    ② LAVA会員は既に月額課金のハードルを越えている。MUQUの月額制も受け入れやすい<br/><br/>
+                    ③ 「LAVAから生まれたサロン」という文脈が初めて活きる（現行CRでは冒頭に出しているが、LAVA非会員には刺さらない）<br/><br/>
+                    <strong>実施方法：</strong><br/>
+                    • LAVAの顧客メールリストからカスタムオーディエンスを作成<br/>
+                    • 類似オーディエンス（Lookalike 1-3%）も併用<br/>
+                    • 「LAVA会員限定 初回0円体験」等のオファー設計
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="飛び案 4"
+                tagColor="#e91e63"
+                title="リール特化「肌分析ビフォアフ量産」戦略"
+                problem="勝ちクリエイティブが1本頼みで疲弊リスクが高い。"
+                solution="毎日の施術から「AI分析結果→施術→結果」の短尺動画を大量生産。週2-3本のペースで新CRを投入し、Meta広告のクリエイティブ学習を加速。"
+                expected="クリエイティブ疲弊の解消、Metaのアルゴリズム学習の高速化によるCPA持続的改善"
+                details={
+                  <span>
+                    <strong style={{ color: "#e91e63" }}>量産フレーム：</strong><br/><br/>
+                    ① 店舗スタッフが施術前後に毎回スマホで3カット撮影（AI分析結果・施術中・施術後の肌アップ）<br/>
+                    ② 本部がテンプレ（CapCut等）でテロップ・BGM付き15秒動画に仕上げ<br/>
+                    ③ 週2-3本ペースでMeta広告に投入、72時間のCTR/CVRでスクリーニング<br/>
+                    ④ 上位20%を予算拡大、下位はオフ<br/><br/>
+                    <strong>この戦略の真の価値：</strong><br/>
+                    • Metaのアルゴリズムは「新鮮なクリエイティブ」を優遇する<br/>
+                    • 1本の勝ちCRに頼る運用はフリークエンシー上昇→CTR低下→CPA高騰の悪循環<br/>
+                    • 量産することで「何がCVに効くか」のデータが蓄積される<br/>
+                    • 各店舗の顧客の肌悩み×年代の組み合わせでバリエーションが無限に生まれる
+                  </span>
+                }
+              />
+
+              <ProposalCard
+                tag="飛び案 5"
+                tagColor="#00bcd4"
+                title="LP改善で既存CRのCVR底上げ"
+                problem="広告のCTRやCVRだけでなく、LPの転換率がボトルネックの可能性。"
+                solution="広告→LP→予約完了の導線上で、LP内にAI肌分析シミュレーション（簡易版）を設置。「この場で肌タイプ診断→あなたに最適な施術はコレ→予約」の自然な流れを作る。"
+                expected="LP内CVR 30-50%向上（現状のCRを変えずにCV総数を増やせる）"
+                details={
+                  <span>
+                    <strong style={{ color: "#00bcd4" }}>なぜLP改善が重要か：</strong><br/><br/>
+                    現在の全体CVR 2.96%（Click→CV）は、業界平均的にはそこまで悪くないが、改善余地は大きい。特に：<br/><br/>
+                    ① 25-34歳のCVR 3.99%が最も高いということは、この層は「クリックした後は予約しやすい」ことを意味する。問題はクリックまでの導線（＝広告CR）にある<br/><br/>
+                    ② 一方、45-54歳のCVR 2.51%が低いのは、「クリックはするがLPで離脱する」可能性。LPが若年層向けのデザインで、高年齢層が使いにくい可能性もある<br/><br/>
+                    ③ LP上で簡易的な肌タイプ診断（「乾燥肌？脂性肌？3つの質問でわかる」等）を設置すれば、離脱を防ぎつつパーソナライズされた予約導線が作れる
+                  </span>
+                }
+              />
+            </div>
+          )}
+
+          {/* Tab 4 */}
+          {tab === 4 && (
+            <div>
+              <Card>
+                <SectionTitle icon="🎯" title="施策優先度マトリクス" />
+                <div style={{ fontSize: "11px", color: "#888", marginBottom: "14px" }}>
+                  縦軸＝期待インパクト / 横軸＝実装コスト・工数で配置
+                </div>
+                <div style={{ position: "relative", width: "100%", aspectRatio: "1.4", background: "#0c0c14", borderRadius: "8px", border: "1px solid #2a2a3a", overflow: "hidden" }}>
+                  <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: "1px", background: "#1e1e2e" }} />
+                  <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: "1px", background: "#1e1e2e" }} />
+                  <div style={{ position: "absolute", top: "4px", left: "4px", fontSize: "9px", color: "#555", letterSpacing: "0.1em" }}>高インパクト</div>
+                  <div style={{ position: "absolute", bottom: "4px", left: "4px", fontSize: "9px", color: "#555", letterSpacing: "0.1em" }}>低インパクト</div>
+                  <div style={{ position: "absolute", bottom: "4px", right: "4px", fontSize: "9px", color: "#555" }}>高コスト →</div>
+                  <div style={{ position: "absolute", bottom: "4px", left: "50%", transform: "translateX(-50%)", fontSize: "9px", color: "#555" }}>← 低コスト</div>
+                  <div style={{ position: "absolute", top: "20px", left: "10px", fontSize: "10px", color: "#2ecc71", fontWeight: 700, opacity: 0.5 }}>★ 最優先</div>
+                  <div style={{ position: "absolute", top: "20px", right: "10px", fontSize: "10px", color: "#f0c040", fontWeight: 700, opacity: 0.5 }}>要検討</div>
+                  {[
+                    { label: "A: ショート化", x: 22, y: 18, color: "#2ecc71", size: 60 },
+                    { label: "D: カルーセル", x: 25, y: 35, color: "#9b59b6", size: 48 },
+                    { label: "B: 年齢別CR", x: 52, y: 15, color: "#3498db", size: 56 },
+                    { label: "C: UGC制作", x: 60, y: 22, color: "#e67e22", size: 52 },
+                    { label: "飛1: AI分析無料", x: 40, y: 10, color: "#e74c3c", size: 50 },
+                    { label: "飛2: インフルエンサー", x: 68, y: 28, color: "#1abc9c", size: 46 },
+                    { label: "飛3: LAVA連携", x: 35, y: 25, color: "#f39c12", size: 48 },
+                    { label: "飛4: CR量産", x: 45, y: 30, color: "#e91e63", size: 44 },
+                    { label: "飛5: LP改善", x: 38, y: 40, color: "#00bcd4", size: 44 },
+                  ].map((item, i) => (
+                    <div key={i} style={{
+                      position: "absolute", left: `${item.x}%`, top: `${item.y}%`,
+                      transform: "translate(-50%, -50%)", background: item.color + "22",
+                      border: `2px solid ${item.color}`, borderRadius: "50%",
+                      width: `${item.size}px`, height: `${item.size}px`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      textAlign: "center", fontSize: "8.5px", fontWeight: 700,
+                      color: item.color, lineHeight: 1.2, padding: "4px",
+                    }}>
+                      {item.label}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <Card accent="#2ecc7144">
+                <SectionTitle icon="🏃" title="実行ロードマップ" color="#2ecc71" />
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.9 }}>
+                  {[
+                    { week: "Week 1-2", title: "即実行（工数ゼロ〜小）", items: "① 現行動画を15秒・30秒にリカット（PLAN A）\n② カルーセル広告のテスト投入（PLAN D）\n③ 配信設定で55歳以上を除外するテストセット作成", color: "#2ecc71" },
+                    { week: "Week 3-4", title: "中工数施策の着手", items: "④ 25-34歳向けUGC風CRの撮影・制作（PLAN C）\n⑤ LAVA会員カスタムオーディエンスの作成（飛び案3）\n⑥ LP内に簡易肌診断コンテンツを追加（飛び案5）", color: "#3498db" },
+                    { week: "Week 5-8", title: "本格展開", items: "⑦ 年齢別CR3パターンの制作・テスト（PLAN B）\n⑧ インフルエンサー施策の開始（飛び案2）\n⑨ 店舗スタッフによるCR量産体制の構築（飛び案4）\n⑩ 「AI肌分析無料」オファーのテスト（飛び案1）", color: "#e67e22" },
+                  ].map((phase, i) => (
+                    <div key={i} style={{ marginBottom: "14px", padding: "12px", background: "#0c0c14", borderRadius: "8px", borderLeft: `3px solid ${phase.color}` }}>
+                      <div style={{ fontSize: "10px", color: phase.color, fontWeight: 700, letterSpacing: "0.1em", marginBottom: "4px" }}>{phase.week}</div>
+                      <div style={{ fontSize: "12px", color: "#fff", fontWeight: 700, marginBottom: "6px" }}>{phase.title}</div>
+                      <div style={{ fontSize: "11.5px", color: "#aaa", whiteSpace: "pre-line" }}>{phase.items}</div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <div style={{
+                background: "linear-gradient(135deg, #1a1a2e 0%, #2c3e50 100%)",
+                borderRadius: "12px", padding: "20px", border: "1px solid #f0c04033",
+              }}>
+                <div style={{ fontSize: "11px", letterSpacing: "0.15em", color: "#f0c040", fontWeight: 700, marginBottom: "8px" }}>
+                  最重要メッセージ
+                </div>
+                <div style={{ fontSize: "13px", color: "#fff", lineHeight: 1.8, fontWeight: 600 }}>
+                  現行CRは「CVが取れている」が、<span style={{ color: "#f0c040" }}>それは55歳以上からのCVであり、MUQUの月額ビジネスモデルにとって最もLTVが高い30-40代を取りこぼしている。</span>
+                </div>
+                <div style={{ fontSize: "12px", color: "#bbb", lineHeight: 1.8, marginTop: "10px" }}>
+                  最もインパクトが大きくコストが低い「PLAN A：ショート化リカット」を今週中に実行し、並行してUGC制作とLAVA連携を進めるのが最適解です。
+                  <br/><br/>
+                  CPA最安の55歳以上は切り捨てるのではなく、現行CRで維持しつつ、追加予算を30-40代専用CRに投下するアロケーション戦略を推奨します。
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<CreativeAnalysis />);
+  </script>
+</body>
+</html>
